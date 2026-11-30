@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Página de teste local (só dev) das Edge Functions/RPCs do Tlife.
+     Servir com: python3 -m http.server 4000 --bind 127.0.0.1 --directory dev -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tlife · testes locais</title>
+<style>
+  :root { --bg:#0B0D10; --sup:#12151A; --borda:#262B33; --texto:#E6E8EB; --suave:#8E97A3; --destaque:#5B9BFF; --ok:#3FB950; --perigo:#F47067; }
+  body { background:var(--bg); color:var(--texto); font:14px Inter,system-ui,sans-serif; margin:0; padding:24px; }
+  h1 { font-size:18px; } h2 { font-size:14px; margin:0 0 12px; }
+  section { background:var(--sup); border:1px solid var(--borda); border-radius:8px; padding:16px; margin-bottom:16px; max-width:560px; }
+  label { display:block; color:var(--suave); font-size:12px; margin:8px 0 4px; }
+  input { width:100%; box-sizing:border-box; background:var(--bg); color:var(--texto); border:1px solid var(--borda); border-radius:6px; padding:8px; font-family:"JetBrains Mono",monospace; }
+  button { margin-top:12px; background:var(--destaque); color:#0B0D10; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  pre { background:var(--bg); border:1px solid var(--borda); border-radius:6px; padding:8px; white-space:pre-wrap; font:12px "JetBrains Mono",monospace; min-height:20px; }
+  .ok { color:var(--ok); } .erro { color:var(--perigo); }
+</style>
+</head>
+<body>
+<h1>Tlife · testes locais</h1>
+
+<section>
+  <h2>1. Gerar código de recuperação (RPC <code>core.gerar_chave_recuperacao</code>)</h2>
+  <label>E-mail</label><input id="g-email" value="dev@tlife.local">
+  <label>Senha atual</label><input id="g-senha" value="dev123456">
+  <button id="gerar">Login + gerar código</button>
+  <pre id="g-saida"></pre>
+</section>
+
+<section>
+  <h2>2. Recuperar acesso (Edge Function <code>recuperar-acesso</code>)</h2>
+  <label>E-mail</label><input id="r-email" value="dev@tlife.local">
+  <label>Código</label><input id="r-codigo" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+  <label>Nova senha</label><input id="r-senha" value="novaSenha123">
+  <button id="recuperar">Trocar senha</button>
+  <pre id="r-saida"></pre>
+</section>
+
+<section>
+  <h2>3. Testar login</h2>
+  <label>E-mail</label><input id="l-email" value="dev@tlife.local">
+  <label>Senha</label><input id="l-senha" value="novaSenha123">
+  <button id="login">Entrar</button>
+  <pre id="l-saida"></pre>
+</section>
+
+<script>
+  const API = "http://127.0.0.1:54321";
+  const PK = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"; // chave pública da stack local
+  const $ = (id) => document.getElementById(id);
+
+  function mostrar(el, status, corpo) {
+    el.className = status >= 200 && status < 300 ? "ok" : "erro";
+    el.textContent = `[${status}] ` + JSON.stringify(corpo, null, 2);
+  }
+
+  async function login(email, senha) {
+    const r = await fetch(`${API}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: PK, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: senha }),
+    });
+    return { status: r.status, corpo: await r.json() };
+  }
+
+  $("gerar").onclick = async () => {
+    const l = await login($("g-email").value, $("g-senha").value);
+    if (!l.corpo.access_token) return mostrar($("g-saida"), l.status, l.corpo);
+    const r = await fetch(`${API}/rest/v1/rpc/gerar_chave_recuperacao`, {
+      method: "POST",
+      headers: { apikey: PK, Authorization: `Bearer ${l.corpo.access_token}`, "Content-Profile": "core", "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const corpo = await r.json();
+    if (r.ok) $("r-codigo").value = corpo;
+    mostrar($("g-saida"), r.status, corpo);
+  };
+
+  $("recuperar").onclick = async () => {
+    const r = await fetch(`${API}/functions/v1/recuperar-acesso`, {
+      method: "POST",
+      headers: { apikey: PK, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("r-email").value, codigo: $("r-codigo").value, nova_senha: $("r-senha").value }),
+    });
+    mostrar($("r-saida"), r.status, await r.json());
+  };
+
+  $("login").onclick = async () => {
+    const l = await login($("l-email").value, $("l-senha").value);
+    mostrar($("l-saida"), l.status, l.corpo.access_token ? { ok: true, usuario: l.corpo.user.email } : l.corpo);
+  };
+</script>
+</body>
+</html>
