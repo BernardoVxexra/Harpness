@@ -10,20 +10,20 @@ Decisão de produto mais recente: **retroceder e construir só a casca** primeir
 
 ## Estado atual do repositório
 
-Fase: **Fase 1 (Casca), back quase pronta, front ainda não iniciado.** Confirme sempre com `git log` e o filesystem antes de assumir que algo foi feito — este arquivo pode ficar desatualizado.
+Fase: **Fase 1 (Casca), back quase pronto, front iniciado (item 1/13 do checklist Front).** Confirme sempre com `git log` e o filesystem antes de assumir que algo foi feito — este arquivo pode ficar desatualizado.
 
 - `supabase/migrations/20261125023505_core_schema.sql` — schema `core` completo (9 tabelas), RLS testada localmente com dois usuários.
 - `supabase/migrations/20261130143034_chave_recuperacao_rpc.sql` — RPC `core.gerar_chave_recuperacao()` (autenticada) e `core.verificar_chave_recuperacao()` (restrita a `service_role`).
 - `supabase/functions/recuperar-acesso/` — primeira Edge Function do projeto (troca de senha via código de recuperação). Usa o padrão `@supabase/server`/`withSupabase` (ver "Edge Functions" abaixo) — testada ponta a ponta em localhost e na nuvem (405/401/400/200, código de uso único, RPC de verificação negado ao client).
 - `supabase/seed.sql` — usuário de dev (`dev@tlife.local` / `dev123456`), 4 áreas padrão (Pessoal/Freelas/FATEC/Garimpou), serviço `hello` ativo. Roda sozinho em todo `supabase db reset`.
 - `supabase/database.types.ts` — tipos TS gerados do banco local (`npm run gen:types`). Regenerar depois de toda migração nova.
-- `package.json` só tem `supabase` (CLI) como dev dependency — **o projeto Expo/React Native ainda não existe** (sem `app/`, sem `src/`).
+- Projeto Expo + Expo Router + TypeScript criado na raiz do repositório (`app/`, `app.json`, `assets/`, `tsconfig.json`) — Expo + Expo Router confirmado com o Bernardo, decisão registrada na Biblioteca de Alexandria. Rotas ficam em `app/` na raiz (não `src/app/`), pra bater com a estrutura da seção 9 do `CLAUDE.md`. `src/core/` e `src/services/` ainda não existem (próximos itens do checklist Front).
 - `.env.example` define `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` (valores vêm de `npx supabase status`).
 - Checklist detalhado e vivo em `CHECKLIST.md` — consulte-o para saber exatamente o próximo item, ele é mais granular que a seção 10 do `CLAUDE.md`.
 
 **Nuvem:** projeto Supabase **Harpness** (ref `zygpelogrzzmaysnrvew`, sa-east-1), já linkado (`supabase/.temp`, fora do git). As 2 migrações foram aplicadas, `core` está em *Exposed schemas* (configurado no Dashboard, **não** via `supabase config push`, que mandaria `site_url` 127.0.0.1 e confirmações desligadas), a confirmação de e-mail está ligada e `recuperar-acesso` está publicada. Chaves da nuvem nunca vão para arquivo versionado.
 
-Pendências imediatas conhecidas: iniciar o projeto Expo.
+Pendências imediatas conhecidas: seguir o checklist Front item a item (ESLint + Jest/RNTL, client Supabase, tema/i18n, auth, registro de serviços, layout, eventos/inbox, painel, configurações, perfil, busca global, serviço `hello`).
 
 ## Edge Functions
 

@@ -219,7 +219,7 @@ Tokens de cor:
 
 Só foi dito: React Native, mobile primeiro e web depois. O resto abaixo é recomendação ainda não confirmada.
 
-- **Expo + Expo Router + TypeScript.** O mesmo código roda em Android, iOS e web (React Native Web). A web sai do mesmo repositório, ajustando o layout (menu lateral em tela larga, menu inferior no celular).
+- **Expo + Expo Router + TypeScript — decidido.** O mesmo código roda em Android, iOS e web (React Native Web). A web sai do mesmo repositório, ajustando o layout (menu lateral em tela larga, menu inferior no celular). Projeto criado na raiz do repositório (rotas em `app/`, não em `src/app/`); decisão completa na Biblioteca de Alexandria (seção 12).
 - **Registro de serviços:** o `import.meta.glob` do Vite não existe no Metro. Usar `src/services/index.ts` com uma linha por serviço. Ligar e desligar continua em runtime.
 - **Rotas dos serviços:** rota dinâmica `app/s/[servico]/[...rota].tsx` que delega para as telas do manifesto.
 - **Tema:** `ThemeProvider` com `StyleSheet` e os tokens acima. Claro, escuro e sistema via `useColorScheme`.
@@ -272,7 +272,6 @@ Decisão completa (opções consideradas, motivo, mapeamento SOLID) na Bibliotec
 
 ## 11. Em aberto
 
-- Confirmar Expo e Expo Router.
 - Criptografia ponta a ponta dos dados (como o Tutanota de verdade) foi adiada, não descartada — revisitar se/quando migrar do Supabase pra outro backend (detalhe na Biblioteca de Alexandria, seção 12).
 
 ## 12. Documentação de decisões

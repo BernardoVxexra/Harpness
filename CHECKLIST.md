@@ -13,7 +13,7 @@
 
 ### Front
 
-- [ ] Confirmar Expo + Expo Router (item em aberto) e criar o projeto em TS
+- [x] Confirmar Expo + Expo Router (item em aberto) e criar o projeto em TS — confirmado com o Bernardo, projeto criado em `app/`; `npx tsc --noEmit`, `npx expo-doctor` (20/20) e `npx expo start --web` validados
 - [ ] ESLint travando a fronteira de módulo, Jest + RNTL
 - [ ] Client Supabase com `expo-secure-store` e `.env`
 - [ ] `tema` (tokens claro/escuro/sistema) e `i18n` (pt/en)
