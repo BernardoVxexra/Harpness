@@ -14,14 +14,16 @@ Fase: **Fase 1 (Casca), back quase pronta, front ainda não iniciado.** Confirme
 
 - `supabase/migrations/20261125023505_core_schema.sql` — schema `core` completo (9 tabelas), RLS testada localmente com dois usuários.
 - `supabase/migrations/20261130143034_chave_recuperacao_rpc.sql` — RPC `core.gerar_chave_recuperacao()` (autenticada) e `core.verificar_chave_recuperacao()` (restrita a `service_role`).
-- `supabase/functions/recuperar-acesso/` — primeira Edge Function do projeto (troca de senha via código de recuperação). Usa o padrão `@supabase/server`/`withSupabase` (ver "Edge Functions" abaixo) — testada ponta a ponta em localhost (405/401/400/200, código de uso único, RPC de verificação negado ao client).
+- `supabase/functions/recuperar-acesso/` — primeira Edge Function do projeto (troca de senha via código de recuperação). Usa o padrão `@supabase/server`/`withSupabase` (ver "Edge Functions" abaixo) — testada ponta a ponta em localhost e na nuvem (405/401/400/200, código de uso único, RPC de verificação negado ao client).
 - `supabase/seed.sql` — usuário de dev (`dev@tlife.local` / `dev123456`), 4 áreas padrão (Pessoal/Freelas/FATEC/Garimpou), serviço `hello` ativo. Roda sozinho em todo `supabase db reset`.
 - `supabase/database.types.ts` — tipos TS gerados do banco local (`npm run gen:types`). Regenerar depois de toda migração nova.
 - `package.json` só tem `supabase` (CLI) como dev dependency — **o projeto Expo/React Native ainda não existe** (sem `app/`, sem `src/`).
 - `.env.example` define `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` (valores vêm de `npx supabase status`).
 - Checklist detalhado e vivo em `CHECKLIST.md` — consulte-o para saber exatamente o próximo item, ele é mais granular que a seção 10 do `CLAUDE.md`.
 
-Pendências imediatas conhecidas: projeto na nuvem (`supabase link` + `db push`), depois iniciar o projeto Expo.
+**Nuvem:** projeto Supabase **Harpness** (ref `zygpelogrzzmaysnrvew`, sa-east-1), já linkado (`supabase/.temp`, fora do git). As 2 migrações foram aplicadas, `core` está em *Exposed schemas* (configurado no Dashboard, **não** via `supabase config push`, que mandaria `site_url` 127.0.0.1 e confirmações desligadas), a confirmação de e-mail está ligada e `recuperar-acesso` está publicada. Chaves da nuvem nunca vão para arquivo versionado.
+
+Pendências imediatas conhecidas: iniciar o projeto Expo.
 
 ## Edge Functions
 
@@ -42,6 +44,8 @@ export default {
 Cada function precisa de um `deno.json` próprio (`imports` pra `jsr:@supabase/functions-js` e `npm:@supabase/server`) e de um bloco em `supabase/config.jsonc` (`functions.<nome>`: `enabled`, `verify_jwt`, `import_map`, `entrypoint`) — `verify_jwt: false` é o padrão quando a function faz a própria checagem de chave via `withSupabase`. `npx supabase functions new <nome>` já gera tudo isso certo.
 
 **SELinux (Fedora, Enforcing):** arquivos em `supabase/functions` com rótulo `user_home_t` dão Permission denied no container do edge runtime — sintoma: `worker boot error: failed to determine entrypoint` e o `edge_runtime` parado no `supabase start`. Correção rápida (não sobrevive a `restorecon`): `chcon -Rt container_file_t supabase/functions`. Persistente: `sudo semanage fcontext -a -t container_file_t "/home/jovemrico/Projetos/Harpness/supabase/functions(/.*)?"` e depois `restorecon -Rv supabase/functions`.
+
+**Deploy na nuvem:** `npx supabase functions deploy <nome> --use-api` — faz o bundling no servidor; sem `--use-api` o bundling local em Docker também esbarra no SELinux (`Permission denied (os error 13)`). Na nuvem o runtime injeta `SUPABASE_PUBLISHABLE_KEYS`/`SUPABASE_SECRET_KEYS`, então o `withSupabase` funciona sem secret configurado.
 
 **Ambiente de teste:** o edge runtime sobe junto com `npx supabase start`. Funções em `http://127.0.0.1:54321/functions/v1/<nome>`, Studio em `http://127.0.0.1:54323`, página de teste `dev/index.html` em `http://127.0.0.1:4000` (`python3 -m http.server 4000 --bind 127.0.0.1 --directory dev`).
 
@@ -98,7 +102,7 @@ npx supabase start                        # stack local (Docker)
 npx supabase status                       # URL/chaves locais pro .env
 npx supabase db reset                     # reaplica migrações + seed.sql do zero (local)
 npx supabase stop                         # necessário + start de novo após mudar api.schemas no config.jsonc
-npx supabase db push                      # aplica migrações na nuvem (produção)
+npx supabase db push --remote             # aplica migrações na nuvem (CLI 3.4 mira o local sem --remote; em modo agente pede --yes)
 npx supabase migration new <nome>         # cria migração nova com timestamp certo
 npx supabase functions new <nome>         # cria Edge Function com deno.json + config.jsonc certos
 npx supabase functions serve <nome>       # serve uma function localmente (requer Docker)

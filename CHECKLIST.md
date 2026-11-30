@@ -9,7 +9,7 @@
 - [x] Seed local: usuário de dev, áreas padrão, serviço `hello` ativo
 - [x] Código de recuperação: gerar o hash e trocar a senha com o código (RPC ou Edge Function) — Edge Function testada ponta a ponta em localhost
 - [x] Gerar os tipos TS do banco (`supabase gen types`) — `supabase/database.types.ts`
-- [ ] Projeto na nuvem: `supabase link` + `db push`
+- [x] Projeto na nuvem: `supabase link` + `db push`
 
 ### Front
 
